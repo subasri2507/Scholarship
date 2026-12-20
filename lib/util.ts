@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { authSecret } from "./secret";
 import { getDb } from "./db";
 import { auditLog, settings } from "./schema";
 import { eq } from "drizzle-orm";
@@ -22,11 +23,15 @@ export async function setSetting(key: string, value: unknown) {
 }
 
 export const optOutToken = (rollNo: string) =>
-  createHmac("sha256", process.env.AUTH_SECRET ?? "dev-only-secret").update("optout:" + rollNo).digest("hex").slice(0, 32);
+  createHmac("sha256", authSecret()).update("optout:" + rollNo).digest("hex").slice(0, 32);
 export const optOutUrl = (rollNo: string) =>
   `${baseUrl()}/optout?r=${encodeURIComponent(rollNo)}&t=${optOutToken(rollNo)}`;
 
-export const today = () => new Date().toISOString().slice(0, 10);
+/** KAN-9: calendar date in the college timezone (default Asia/Kolkata), not UTC. */
+export function todayIn(tz: string, now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+export const today = () => todayIn(process.env.APP_TIMEZONE ?? "Asia/Kolkata");
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
 export const DEFAULT_QUERIES = [

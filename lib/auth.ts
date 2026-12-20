@@ -4,20 +4,33 @@ import { redirect } from "next/navigation";
 import { hashPassword, verifyPassword } from "./auth-hash";
 import { eq } from "drizzle-orm";
 import { getDb } from "./db";
-import { users } from "./schema";
+import { auditLog, users } from "./schema";
+import { and, eq as eq2, gte, sql } from "drizzle-orm";
+import { authSecret } from "./secret";
 
+const DUMMY_HASH = hashPassword("not-a-real-password");
 export type Role = "admin" | "management" | "staff";
 export type SessionUser = { id: number; email: string; name: string; role: Role; department: string | null };
 
-const secret = () => new TextEncoder().encode(process.env.AUTH_SECRET ?? "dev-only-secret");
+const secret = () => new TextEncoder().encode(authSecret());
 const COOKIE = "session";
 
 export { hashPassword, verifyPassword };
 
 export async function login(email: string, password: string): Promise<boolean> {
   const db = await getDb();
-  const [u] = await db.select().from(users).where(eq(users.email, email.trim().toLowerCase()));
-  if (!u || !u.active || !verifyPassword(password, u.passwordHash)) return false;
+  const em = email.trim().toLowerCase();
+  const since = new Date(Date.now() - 15 * 60_000);
+  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(auditLog)
+    .where(and(eq2(auditLog.action, "login.fail"), eq2(auditLog.subject, em), gte(auditLog.timestamp, since)));
+  if (n >= 5) return false; // locked for 15 minutes after 5 failures
+  const [u] = await db.select().from(users).where(eq(users.email, em));
+  // Always run a hash so response time does not reveal whether the email exists.
+  const ok = verifyPassword(password, u?.passwordHash ?? DUMMY_HASH) && !!u && u.active;
+  if (!ok || !u) {
+    await db.insert(auditLog).values({ action: "login.fail", subject: em });
+    return false;
+  }
   const token = await new SignJWT({ uid: u.id })
     .setProtectedHeader({ alg: "HS256" }).setExpirationTime("12h").sign(secret());
   (await cookies()).set(COOKIE, token, {

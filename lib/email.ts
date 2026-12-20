@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { esc, optOutUrl } from "./util";
+import { safeHttpUrl } from "./url";
 
 export type EmailItem = {
   id: number; track: string; name: string; provider: string; amount: string; deadline: string | null;
@@ -11,7 +12,8 @@ const fmtDate = (d: string | null) =>
   d ? new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "Not stated";
 
 /** All facts (deadline, amount, link) come from database fields. Only `reason` is model-written. */
-export function composeMatchEmail(student: { name: string; rollNo: string }, items: EmailItem[], reminder = false) {
+export function composeMatchEmail(student: { name: string; rollNo: string }, rawItems: EmailItem[], reminder = false) {
+  const items = rawItems.map((i) => ({ ...i, applyLink: safeHttpUrl(i.applyLink), sourceUrl: safeHttpUrl(i.sourceUrl) }));
   const a = items.filter((i) => i.track === "A");
   const b = items.filter((i) => i.track === "B");
   const subject = reminder

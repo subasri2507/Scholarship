@@ -4,9 +4,10 @@ import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { applications, scholarships, students } from "@/lib/schema";
 import { applicationStatusAction } from "@/app/actions";
+import { APPLICATION_STATUSES, canAccessStudent } from "@/lib/service";
 import { Badge, Page, fmt } from "@/app/ui";
 
-const STATUSES = ["applied", "under_review", "more_info_needed", "approved", "rejected"];
+const STATUSES = [...APPLICATION_STATUSES];
 
 export default async function Applications({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const user = await requireUser();
@@ -16,6 +17,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
   let rows = await db.select({ a: applications, s: scholarships, st: students }).from(applications)
     .innerJoin(scholarships, eq(scholarships.id, applications.scholarshipId))
     .innerJoin(students, eq(students.rollNo, applications.rollNo)).orderBy(desc(applications.id));
+  rows = rows.filter((r) => canAccessStudent(user, r.st));
   if (status) rows = rows.filter((r) => r.a.status === status);
   return (
     <Page title="Applications (management queue)">

@@ -99,6 +99,11 @@ export async function createDraft(user: SessionUser | null, rollNo: string) {
 /** Approve and send a draft. Duplicate (student, scholarship) pairs are skipped; sending is idempotent per draft. */
 export async function approveAndSend(user: SessionUser | null, draftId: number) {
   const db = await getDb();
+  if (user) {
+    const [d0] = await db.select().from(emailDrafts).where(eq(emailDrafts.id, draftId));
+    const [s0] = d0 ? await db.select().from(students).where(eq(students.rollNo, d0.rollNo)) : [];
+    if (!d0 || !s0 || !canAccessStudent(user, s0)) return { ok: false as const, error: "Not allowed." };
+  }
   const claimed = await db.update(emailDrafts)
     .set({ status: "approved", approvedBy: user?.id ?? null })
     .where(and(eq(emailDrafts.id, draftId), eq(emailDrafts.status, "pending"))).returning();
@@ -123,17 +128,23 @@ export async function approveAndSend(user: SessionUser | null, draftId: number) 
       return fail("Some scholarships were already emailed; discard this draft and run the lookup again.");
     }
   }
+  let sent: { id: string };
   try {
-    const sent = await sendEmail(student.email, draft.subject, draft.bodyText, draft.bodyHtml, `draft-${draftId}`, optOutUrl(draft.rollNo));
-    await db.update(emailDrafts).set({ status: "sent" }).where(eq(emailDrafts.id, draftId));
-    await db.insert(emailLog).values({ draftId, providerMessageId: sent.id });
-    await audit(user?.id ?? null, "email.send", draft.rollNo, { draftId });
-    if (draft.kind === "matches") await scheduleReminders(draft.rollNo, draft.scholarshipIds);
-    return { ok: true as const };
+    sent = await sendEmail(student.email, draft.subject, draft.bodyText, draft.bodyHtml, `draft-${draftId}`, optOutUrl(draft.rollNo));
   } catch (e) {
+    // Nothing was delivered, so it is safe to release the (student, scholarship) pairs.
     if (draft.kind === "matches") await db.delete(emailItems).where(eq(emailItems.draftId, draftId));
     return fail(e instanceof Error ? e.message : "send failed");
   }
+  // The email is out. Never roll back email_items from here on; log bookkeeping failures instead.
+  const after = async (label: string, fn: () => Promise<unknown>) => {
+    try { await fn(); } catch (e) { console.error(`post-send step "${label}" failed for draft ${draftId}`, e); }
+  };
+  await after("mark sent", () => db.update(emailDrafts).set({ status: "sent" }).where(eq(emailDrafts.id, draftId)));
+  await after("email log", () => db.insert(emailLog).values({ draftId, providerMessageId: sent.id }));
+  await after("audit", () => audit(user?.id ?? null, "email.send", draft.rollNo, { draftId }));
+  if (draft.kind === "matches") await after("reminders", () => scheduleReminders(draft.rollNo, draft.scholarshipIds));
+  return { ok: true as const };
 }
 
 async function scheduleReminders(rollNo: string, ids: number[]) {
@@ -188,9 +199,17 @@ export async function closeExpired() {
 }
 
 /** Management changes an application's status and the student gets a status email. */
+export const APPLICATION_STATUSES = ["applied", "under_review", "more_info_needed", "approved", "rejected"] as const;
+
 export async function setApplicationStatus(user: SessionUser, appId: number, status: string, remarks: string) {
+  if (!Number.isInteger(appId) || appId <= 0) throw new Error("Invalid application.");
+  if (!(APPLICATION_STATUSES as readonly string[]).includes(status)) throw new Error("Invalid status.");
   const db = await getDb();
-  const [a] = await db.update(applications).set({ status, remarks: remarks || null, reviewedBy: user.id })
+  const [existing] = await db.select().from(applications).where(eq(applications.id, appId));
+  if (!existing) return;
+  const [owner] = await db.select().from(students).where(eq(students.rollNo, existing.rollNo));
+  if (!owner || !canAccessStudent(user, owner)) throw new Error("Forbidden");
+  const [a] = await db.update(applications).set({ status, remarks: remarks.slice(0, 1000) || null, reviewedBy: user.id })
     .where(eq(applications.id, appId)).returning();
   if (!a) return;
   await audit(user.id, "application.status", a.rollNo, { appId, status });
@@ -220,9 +239,15 @@ export async function stepBulk(user: SessionUser, runId: number, batch = 5) {
   const db = await getDb();
   const [run] = await db.select().from(bulkRuns).where(eq(bulkRuns.id, runId));
   if (!run || (run.createdBy !== user.id && user.role !== "admin")) throw new Error("Forbidden");
-  const pending = await db.select().from(bulkItems)
+  const candidates = await db.select({ id: bulkItems.id }).from(bulkItems)
     .where(and(eq(bulkItems.runId, runId), eq(bulkItems.status, "pending"))).orderBy(asc(bulkItems.id)).limit(batch);
+  // Atomic claim: a concurrent call only gets the rows whose status it flipped itself.
+  const pending = candidates.length
+    ? await db.update(bulkItems).set({ status: "processing" })
+        .where(and(inArray(bulkItems.id, candidates.map((c) => c.id)), eq(bulkItems.status, "pending"))).returning()
+    : [];
   for (const it of pending) {
+    await audit(user.id, "bulk.lookup", it.rollNo, { runId });
     try {
       const res = await createDraft(user, it.rollNo);
       if (!res.ok) await db.update(bulkItems).set({ status: "skipped", message: res.error }).where(eq(bulkItems.id, it.id));
@@ -233,7 +258,7 @@ export async function stepBulk(user: SessionUser, runId: number, batch = 5) {
     }
   }
   const items = await db.select().from(bulkItems).where(eq(bulkItems.runId, runId)).orderBy(asc(bulkItems.id));
-  const done = items.every((i) => i.status !== "pending");
+  const done = items.every((i) => i.status !== "pending" && i.status !== "processing");
   if (done && run.status !== "done") await db.update(bulkRuns).set({ status: "done" }).where(eq(bulkRuns.id, runId));
   return { done, items };
 }

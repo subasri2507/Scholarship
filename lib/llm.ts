@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { safeHttpUrl } from "./url";
 
 export const MODELS = { extract: "claude-haiku-5-5", rank: "claude-sonnet-5-5", hard: "claude-opus-5-5" };
 const client = () => (process.env.ANTHROPIC_API_KEY ? new Anthropic() : null);
@@ -61,7 +62,7 @@ export const extractedSchema = z.object({
   provider: z.string().default(""),
   amount: z.string().default(""),
   deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  applyLink: z.string().url(),
+  applyLink: z.string().url().refine((u) => safeHttpUrl(u) !== null, "link must be http(s)"),
   documents: z.array(z.string()).default([]),
   maxIncome: z.number().nullable().default(null),
   minMarks: z.number().nullable().default(null),
