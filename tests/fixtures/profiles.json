@@ -1,0 +1,787 @@
+{
+ "rules": {
+  "openAll": {
+   "minMarks": null,
+   "maxIncome": null,
+   "categories": [],
+   "courses": [],
+   "years": [],
+   "states": [],
+   "gender": null,
+   "minorityOnly": false,
+   "disabilityOnly": false
+  },
+  "merit75": {
+   "minMarks": 75,
+   "maxIncome": null,
+   "categories": [],
+   "courses": [
+    "B.E"
+   ],
+   "years": [],
+   "states": [],
+   "gender": null,
+   "minorityOnly": false,
+   "disabilityOnly": false
+  },
+  "means3L": {
+   "minMarks": 60,
+   "maxIncome": 300000,
+   "categories": [],
+   "courses": [],
+   "years": [
+    2,
+    3,
+    4
+   ],
+   "states": [],
+   "gender": null,
+   "minorityOnly": false,
+   "disabilityOnly": false
+  },
+  "bcMbc": {
+   "minMarks": null,
+   "maxIncome": null,
+   "categories": [
+    "BC",
+    "MBC"
+   ],
+   "courses": [],
+   "years": [],
+   "states": [
+    "Tamil Nadu"
+   ],
+   "gender": null,
+   "minorityOnly": false,
+   "disabilityOnly": false
+  },
+  "girls": {
+   "minMarks": 70,
+   "maxIncome": null,
+   "categories": [],
+   "courses": [],
+   "years": [],
+   "states": [],
+   "gender": "Female",
+   "minorityOnly": false,
+   "disabilityOnly": false
+  },
+  "minority": {
+   "minMarks": null,
+   "maxIncome": 500000,
+   "categories": [],
+   "courses": [],
+   "years": [],
+   "states": [],
+   "gender": null,
+   "minorityOnly": true,
+   "disabilityOnly": false
+  },
+  "pwd": {
+   "minMarks": null,
+   "maxIncome": null,
+   "categories": [],
+   "courses": [],
+   "years": [],
+   "states": [],
+   "gender": null,
+   "minorityOnly": false,
+   "disabilityOnly": true
+  }
+ },
+ "profiles": [
+  {
+   "rollNo": "F001",
+   "course": "M.E",
+   "branch": "CSE",
+   "year": 1,
+   "marks": null,
+   "category": "BC",
+   "gender": "Male",
+   "state": "Kerala",
+   "incomeBand": null,
+   "disability": true,
+   "minority": true,
+   "expect": [
+    "openAll",
+    "pwd"
+   ]
+  },
+  {
+   "rollNo": "F002",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 2,
+   "marks": 58,
+   "category": "MBC",
+   "gender": "Female",
+   "state": "Tamil Nadu",
+   "incomeBand": "1to2.5",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "bcMbc",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F003",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 3,
+   "marks": 60,
+   "category": "OC",
+   "gender": "Male",
+   "state": "Tamil Nadu",
+   "incomeBand": "2.5to5",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F004",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 4,
+   "marks": 69,
+   "category": "SC",
+   "gender": "Female",
+   "state": "Tamil Nadu",
+   "incomeBand": "5to8",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F005",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 1,
+   "marks": 70,
+   "category": "BC",
+   "gender": "Male",
+   "state": "Tamil Nadu",
+   "incomeBand": "gt8",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "bcMbc",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F006",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 2,
+   "marks": 74,
+   "category": "MBC",
+   "gender": "Female",
+   "state": "Kerala",
+   "incomeBand": "lt1",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "girls",
+    "means3L",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F007",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 3,
+   "marks": 75,
+   "category": "OC",
+   "gender": "Male",
+   "state": "Tamil Nadu",
+   "incomeBand": "1to2.5",
+   "disability": false,
+   "minority": true,
+   "expect": [
+    "means3L",
+    "merit75",
+    "minority",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F008",
+   "course": "M.E",
+   "branch": "CSE",
+   "year": 4,
+   "marks": 82,
+   "category": "SC",
+   "gender": "Female",
+   "state": "Tamil Nadu",
+   "incomeBand": "2.5to5",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "girls",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F009",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 1,
+   "marks": 91,
+   "category": "BC",
+   "gender": "Male",
+   "state": "Tamil Nadu",
+   "incomeBand": "5to8",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "bcMbc",
+    "merit75",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F010",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 2,
+   "marks": null,
+   "category": "MBC",
+   "gender": "Female",
+   "state": "Tamil Nadu",
+   "incomeBand": "gt8",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "bcMbc",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F011",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 3,
+   "marks": 58,
+   "category": "OC",
+   "gender": "Male",
+   "state": "Kerala",
+   "incomeBand": "lt1",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F012",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 4,
+   "marks": 60,
+   "category": "SC",
+   "gender": "Female",
+   "state": "Tamil Nadu",
+   "incomeBand": null,
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F013",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 1,
+   "marks": 69,
+   "category": "BC",
+   "gender": "Male",
+   "state": "Tamil Nadu",
+   "incomeBand": "2.5to5",
+   "disability": false,
+   "minority": true,
+   "expect": [
+    "bcMbc",
+    "minority",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F014",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 2,
+   "marks": 70,
+   "category": "MBC",
+   "gender": "Female",
+   "state": "Tamil Nadu",
+   "incomeBand": "5to8",
+   "disability": true,
+   "minority": false,
+   "expect": [
+    "bcMbc",
+    "girls",
+    "openAll",
+    "pwd"
+   ]
+  },
+  {
+   "rollNo": "F015",
+   "course": "M.E",
+   "branch": "CSE",
+   "year": 3,
+   "marks": 74,
+   "category": "OC",
+   "gender": "Male",
+   "state": "Tamil Nadu",
+   "incomeBand": "gt8",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F016",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 4,
+   "marks": 75,
+   "category": "SC",
+   "gender": "Female",
+   "state": "Kerala",
+   "incomeBand": "lt1",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "girls",
+    "means3L",
+    "merit75",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F017",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 1,
+   "marks": 82,
+   "category": "BC",
+   "gender": "Male",
+   "state": "Tamil Nadu",
+   "incomeBand": "1to2.5",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "bcMbc",
+    "merit75",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F018",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 2,
+   "marks": 91,
+   "category": "MBC",
+   "gender": "Female",
+   "state": "Tamil Nadu",
+   "incomeBand": "2.5to5",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "bcMbc",
+    "girls",
+    "merit75",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F019",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 3,
+   "marks": null,
+   "category": "OC",
+   "gender": "Male",
+   "state": "Tamil Nadu",
+   "incomeBand": "5to8",
+   "disability": false,
+   "minority": true,
+   "expect": [
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F020",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 4,
+   "marks": 58,
+   "category": "SC",
+   "gender": "Female",
+   "state": "Tamil Nadu",
+   "incomeBand": "gt8",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F021",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 1,
+   "marks": 60,
+   "category": "BC",
+   "gender": "Male",
+   "state": "Kerala",
+   "incomeBand": "lt1",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F022",
+   "course": "M.E",
+   "branch": "CSE",
+   "year": 2,
+   "marks": 69,
+   "category": "MBC",
+   "gender": "Female",
+   "state": "Tamil Nadu",
+   "incomeBand": "1to2.5",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "bcMbc",
+    "means3L",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F023",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 3,
+   "marks": 70,
+   "category": "OC",
+   "gender": "Male",
+   "state": "Tamil Nadu",
+   "incomeBand": null,
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F024",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 4,
+   "marks": 74,
+   "category": "SC",
+   "gender": "Female",
+   "state": "Tamil Nadu",
+   "incomeBand": "5to8",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "girls",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F025",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 1,
+   "marks": 75,
+   "category": "BC",
+   "gender": "Male",
+   "state": "Tamil Nadu",
+   "incomeBand": "gt8",
+   "disability": false,
+   "minority": true,
+   "expect": [
+    "bcMbc",
+    "merit75",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F026",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 2,
+   "marks": 82,
+   "category": "MBC",
+   "gender": "Female",
+   "state": "Kerala",
+   "incomeBand": "lt1",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "girls",
+    "means3L",
+    "merit75",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F027",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 3,
+   "marks": 91,
+   "category": "OC",
+   "gender": "Male",
+   "state": "Tamil Nadu",
+   "incomeBand": "1to2.5",
+   "disability": true,
+   "minority": false,
+   "expect": [
+    "means3L",
+    "merit75",
+    "openAll",
+    "pwd"
+   ]
+  },
+  {
+   "rollNo": "F028",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 4,
+   "marks": null,
+   "category": "SC",
+   "gender": "Female",
+   "state": "Tamil Nadu",
+   "incomeBand": "2.5to5",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F029",
+   "course": "M.E",
+   "branch": "CSE",
+   "year": 1,
+   "marks": 58,
+   "category": "BC",
+   "gender": "Male",
+   "state": "Tamil Nadu",
+   "incomeBand": "5to8",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "bcMbc",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F030",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 2,
+   "marks": 60,
+   "category": "MBC",
+   "gender": "Female",
+   "state": "Tamil Nadu",
+   "incomeBand": "gt8",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "bcMbc",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F031",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 3,
+   "marks": 69,
+   "category": "OC",
+   "gender": "Male",
+   "state": "Kerala",
+   "incomeBand": "lt1",
+   "disability": false,
+   "minority": true,
+   "expect": [
+    "means3L",
+    "minority",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F032",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 4,
+   "marks": 70,
+   "category": "SC",
+   "gender": "Female",
+   "state": "Tamil Nadu",
+   "incomeBand": "1to2.5",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "girls",
+    "means3L",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F033",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 1,
+   "marks": 74,
+   "category": "BC",
+   "gender": "Male",
+   "state": "Tamil Nadu",
+   "incomeBand": "2.5to5",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "bcMbc",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F034",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 2,
+   "marks": 75,
+   "category": "MBC",
+   "gender": "Female",
+   "state": "Tamil Nadu",
+   "incomeBand": null,
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "bcMbc",
+    "girls",
+    "merit75",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F035",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 3,
+   "marks": 82,
+   "category": "OC",
+   "gender": "Male",
+   "state": "Tamil Nadu",
+   "incomeBand": "gt8",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "merit75",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F036",
+   "course": "M.E",
+   "branch": "CSE",
+   "year": 4,
+   "marks": 91,
+   "category": "SC",
+   "gender": "Female",
+   "state": "Kerala",
+   "incomeBand": "lt1",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "girls",
+    "means3L",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F037",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 1,
+   "marks": null,
+   "category": "BC",
+   "gender": "Male",
+   "state": "Tamil Nadu",
+   "incomeBand": "1to2.5",
+   "disability": false,
+   "minority": true,
+   "expect": [
+    "bcMbc",
+    "minority",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F038",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 2,
+   "marks": 58,
+   "category": "MBC",
+   "gender": "Female",
+   "state": "Tamil Nadu",
+   "incomeBand": "2.5to5",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "bcMbc",
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F039",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 3,
+   "marks": 60,
+   "category": "OC",
+   "gender": "Male",
+   "state": "Tamil Nadu",
+   "incomeBand": "5to8",
+   "disability": false,
+   "minority": false,
+   "expect": [
+    "openAll"
+   ]
+  },
+  {
+   "rollNo": "F040",
+   "course": "B.E",
+   "branch": "CSE",
+   "year": 4,
+   "marks": 69,
+   "category": "SC",
+   "gender": "Female",
+   "state": "Tamil Nadu",
+   "incomeBand": "gt8",
+   "disability": true,
+   "minority": false,
+   "expect": [
+    "openAll",
+    "pwd"
+   ]
+  }
+ ]
+}
