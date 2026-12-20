@@ -155,4 +155,12 @@ export const bulkItems = pgTable("bulk_items", {
   status: text("status").notNull().default("pending"), // pending | drafted | no_matches | skipped | error
   message: text("message"),
   draftId: integer("draft_id"),
+  claimedAt: timestamp("claimed_at"),
+});
+
+export const loginAttempts = pgTable("login_attempts", {
+  id: serial("id").primaryKey(),
+  ip: text("ip").notNull(),
+  email: text("email").notNull(),
+  at: timestamp("at").notNull().defaultNow(),
 });

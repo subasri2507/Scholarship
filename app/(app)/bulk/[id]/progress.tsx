@@ -23,13 +23,13 @@ export default function BulkProgress({ id }: { id: number }) {
     })();
     return () => { stop = true; };
   }, [id]);
-  const n = items.filter((i) => i.status !== "pending").length;
+  const n = items.filter((i) => i.status !== "pending" && i.status !== "processing").length;
   return (
     <div className="card space-y-3">
       <p className="text-sm">{n} of {items.length} processed {done ? "- finished." : "..."} {err && <span className="text-rose-600">{err}</span>}</p>
       <div className="h-2 rounded bg-slate-100"><div className="h-2 rounded bg-indigo-600" style={{ width: `${items.length ? (n / items.length) * 100 : 0}%` }} /></div>
       <table className="tbl"><thead><tr><th>Roll no</th><th>Status</th><th>Note</th></tr></thead><tbody>
-        {items.map((i) => <tr key={i.id}><td><Link className="text-indigo-700" href={`/student/${encodeURIComponent(i.rollNo)}`}>{i.rollNo}</Link></td><td>{i.status.replace("_", " ")}</td><td>{i.message}</td></tr>)}
+        {items.map((i) => <tr key={i.id}><td><Link className="text-indigo-700" href={`/student/${encodeURIComponent(i.rollNo)}`}>{i.rollNo}</Link></td><td className={i.status === "processing" ? "text-amber-700" : ""}>{i.status.replace("_", " ")}</td><td>{i.message}</td></tr>)}
       </tbody></table>
       {done && <Link href="/queue" className="btn">Review drafts in the queue</Link>}
     </div>

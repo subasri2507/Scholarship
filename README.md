@@ -10,7 +10,7 @@ npm run seed      # embedded Postgres (PGlite) in .data/, demo users + students 
 npm run dev       # http://localhost:3000
 npm test          # matching rule tests
 ```
-Seed logins (password `ChangeMe123!`, override with `SEED_PASSWORD`): `admin@college.test`, `management@college.test`, `staff@college.test`.
+Seed logins (set `SEED_PASSWORD`, otherwise a random password is saved to `.data/seed-credentials.txt`): `admin@college.test`, `management@college.test`, `staff@college.test`.
 Demo roll numbers: `21CS001`, `21CS002`, `21EC001`, `21ME001` (no consent).
 
 With no API keys the app still works: ranking is rules-only, emails are logged to the console (not sent), the crawler is skipped.
@@ -18,7 +18,7 @@ With no API keys the app still works: ranking is rules-only, emails are logged t
 ## Deploy on Vercel
 Set env vars (see `.env.example`): `DATABASE_URL` (Neon/Supabase Postgres; tables are created on first request), `AUTH_SECRET`, `APP_BASE_URL`,
 `CRON_SECRET`, `ANTHROPIC_API_KEY`, `TAVILY_API_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `RESEND_WEBHOOK_SECRET`.
-Run `npm run seed` once against the production `DATABASE_URL` (and replace the demo users/password). Use separate databases for Preview.
+Do not run the demo seed against production (it refuses unless `--force` and `SEED_PASSWORD` are given); create real users with `PASSWORD=... npm run create-user -- you@college.edu admin`. Use separate databases for Preview.
 `vercel.json` runs `/api/cron/daily` once a day (student sync, close expired, crawl, reminders). Resend webhook: `/api/webhooks/resend`.
 
 ## Where things are

@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { getDb } from "./db";
 import {
   applications, bulkItems, bulkRuns, eligibilityRules, emailDrafts, emailItems, emailLog, reminders,
@@ -235,15 +235,20 @@ export async function startBulk(user: SessionUser, rolls: string[]) {
   return run.id;
 }
 
+export const CLAIM_TIMEOUT_MS = Number(process.env.BULK_CLAIM_TIMEOUT_MS ?? 120_000);
+
 export async function stepBulk(user: SessionUser, runId: number, batch = 5) {
   const db = await getDb();
   const [run] = await db.select().from(bulkRuns).where(eq(bulkRuns.id, runId));
   if (!run || (run.createdBy !== user.id && user.role !== "admin")) throw new Error("Forbidden");
+  // KAN-12: a claim older than the timeout means that request died; put its items back in the queue.
+  await db.update(bulkItems).set({ status: "pending", claimedAt: null })
+    .where(and(eq(bulkItems.runId, runId), eq(bulkItems.status, "processing"), lt(bulkItems.claimedAt, new Date(Date.now() - CLAIM_TIMEOUT_MS))));
   const candidates = await db.select({ id: bulkItems.id }).from(bulkItems)
     .where(and(eq(bulkItems.runId, runId), eq(bulkItems.status, "pending"))).orderBy(asc(bulkItems.id)).limit(batch);
   // Atomic claim: a concurrent call only gets the rows whose status it flipped itself.
   const pending = candidates.length
-    ? await db.update(bulkItems).set({ status: "processing" })
+    ? await db.update(bulkItems).set({ status: "processing", claimedAt: new Date() })
         .where(and(inArray(bulkItems.id, candidates.map((c) => c.id)), eq(bulkItems.status, "pending"))).returning()
     : [];
   for (const it of pending) {

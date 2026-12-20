@@ -1,10 +1,24 @@
 import { getDb } from "../lib/db";
 import { users, students, scholarships, eligibilityRules } from "../lib/schema";
 import { hashPassword } from "../lib/auth-hash";
+import { todayIn } from "../lib/util";
+import { randomBytes } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
 
 async function main() {
+  // KAN-16: demo accounts must never be created in a real database by accident.
+  const remote = process.env.NODE_ENV === "production" || !!process.env.DATABASE_URL;
+  if (remote && !process.argv.includes("--force")) {
+    console.error("Refusing to seed: DATABASE_URL is set or NODE_ENV=production. This script creates demo users. Re-run with --force only if you really mean it, and set SEED_PASSWORD.");
+    process.exit(1);
+  }
+  if (remote && !process.env.SEED_PASSWORD) {
+    console.error("SEED_PASSWORD is required when seeding a non-local database.");
+    process.exit(1);
+  }
   const db = await getDb();
-  const pw = process.env.SEED_PASSWORD ?? "ChangeMe123!";
+  const generated = !process.env.SEED_PASSWORD;
+  const pw = process.env.SEED_PASSWORD ?? randomBytes(9).toString("base64url");
   await db.insert(users).values([
     { email: "admin@college.test", name: "Admin", role: "admin", passwordHash: hashPassword(pw) },
     { email: "management@college.test", name: "Principal Office", role: "management", passwordHash: hashPassword(pw) },
@@ -19,7 +33,12 @@ async function main() {
   ]).onConflictDoNothing();
   const [{ n }] = (await db.select().from(scholarships)).length ? [{ n: 1 }] : [{ n: 0 }];
   if (!n) {
-    const d = (days: number) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
+    // Dates are calendar dates in the college timezone (see KAN-9).
+    const d = (days: number) => {
+      const t = new Date(todayIn(process.env.APP_TIMEZONE ?? "Asia/Kolkata") + "T00:00:00Z");
+      t.setUTCDate(t.getUTCDate() + days);
+      return t.toISOString().slice(0, 10);
+    };
     const add = async (s: Partial<typeof scholarships.$inferInsert>, r: Partial<typeof eligibilityRules.$inferInsert>) => {
       const [row] = await db.insert(scholarships).values({ track: "A", name: "x", status: "published", ...s }).returning();
       await db.insert(eligibilityRules).values({ scholarshipId: row.id, ...r });
@@ -32,7 +51,12 @@ async function main() {
       applyMode: "external", applyLink: "https://scholarships.gov.in", sourceUrl: "https://scholarships.gov.in", documents: ["Aadhaar", "Income certificate", "Mark sheet"] },
       { minorityOnly: true, maxIncome: 250000 });
   }
-  console.log(`Seeded. Users: admin@/management@/staff@college.test, password: ${pw}`);
+  if (generated) {
+    // Written to a git-ignored file instead of being printed to the console or logs.
+    mkdirSync(".data", { recursive: true });
+    writeFileSync(".data/seed-credentials.txt", `Demo logins (admin@, management@, staff@college.test)\nPassword: ${pw}\n`);
+    console.log("Seeded demo users. Generated password saved to .data/seed-credentials.txt");
+  } else console.log("Seeded demo users with the password from SEED_PASSWORD.");
   process.exit(0);
 }
 main();

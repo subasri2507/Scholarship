@@ -9,12 +9,12 @@ import { approveAndSend, canAccessStudent, createDraft, setApplicationStatus, st
 import { validRoll } from "@/lib/matching";
 import { audit, esc, optOutToken, setSetting } from "@/lib/util";
 import { runCrawl } from "@/lib/crawl";
-import { z } from "zod";
-import { safeHttpUrl } from "@/lib/url";
+import { safeHttpUrl, safeNext } from "@/lib/url";
+import { formatIssues, scholarshipInput } from "@/lib/scholarship-input";
 
 export async function loginAction(fd: FormData) {
-  const ok = await login(String(fd.get("email") ?? ""), String(fd.get("password") ?? ""));
-  redirect(ok ? "/lookup" : "/login?error=1");
+  const res = await login(String(fd.get("email") ?? ""), String(fd.get("password") ?? ""));
+  redirect(res === "ok" ? "/lookup" : res === "locked" ? "/login?error=locked" : "/login?error=1");
 }
 export async function logoutAction() { await logout(); redirect("/login"); }
 
@@ -77,7 +77,7 @@ export async function draftAction(fd: FormData) {
     if (op === "approve") await approveAndSend(user, id);
   }
   revalidatePath("/queue");
-  redirect(String(fd.get("next") || "/queue"));
+  redirect(safeNext(fd.get("next"), "/queue"));
 }
 
 export async function bulkApproveAction(fd: FormData) {
@@ -91,20 +91,6 @@ export async function bulkApproveAction(fd: FormData) {
 const list = (v: FormDataEntryValue | null) => String(v ?? "").split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
 const num = (v: FormDataEntryValue | null) => (String(v ?? "").trim() === "" ? null : Number(v));
 
-const optNum = (min: number, max: number) => z.number().finite().min(min).max(max).nullable();
-const optUrl = z.string().nullable().refine((u) => u === null || safeHttpUrl(u) !== null, "Links must start with http:// or https://");
-const scholarshipInput = z.object({
-  id: z.number().int().positive().nullable(),
-  track: z.enum(["A", "B"]),
-  name: z.string().trim().min(3, "Name is required").max(200),
-  seats: optNum(0, 100000),
-  deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Last date must be a valid date").refine((d) => !Number.isNaN(Date.parse(d)), "Invalid date").nullable(),
-  applyLink: optUrl,
-  minMarks: optNum(0, 100),
-  maxIncomeLakh: optNum(0, 10000),
-  years: z.array(z.number().int().min(1).max(8)),
-});
-
 export async function saveScholarship(fd: FormData) {
   const user = await requireUser();
   const id = num(fd.get("id"));
@@ -116,7 +102,10 @@ export async function saveScholarship(fd: FormData) {
     minMarks: num(fd.get("minMarks")), maxIncomeLakh: num(fd.get("maxIncomeLakh")),
     years: list(fd.get("years")).map(Number),
   });
-  if (!parsed.success) throw new Error(parsed.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; "));
+  const back = (msg: string) => redirect(`${id ? `/scholarships/${id}` : `/scholarships/new?track=${String(fd.get("track") || "A") === "B" ? "B" : "A"}`}${id ? "?" : "&"}error=${encodeURIComponent(msg)}`);
+  if (id && !existing) back("That scholarship no longer exists.");
+  if (!parsed.success) back(formatIssues(parsed.error));
+  if (!parsed.success) return;
   const track = parsed.data.track;
   if (track === "A" && user.role === "staff") throw new Error("Only management can manage college scholarships.");
   const db = await getDb();
@@ -130,7 +119,6 @@ export async function saveScholarship(fd: FormData) {
     documents: list(fd.get("documents")),
     applyMode: track === "A" ? "college" : "external",
   };
-  if (!values.name) throw new Error("Name is required.");
   const rule = {
     minMarks: num(fd.get("minMarks")), maxIncome: incomeLakh == null ? null : Math.round(incomeLakh * 100000),
     categories: list(fd.get("categories")), courses: list(fd.get("courses")),
@@ -170,7 +158,7 @@ export async function scholarshipStatus(fd: FormData) {
   }).where(eq(scholarships.id, id));
   await audit(user.id, `scholarship.${status}`, String(id));
   revalidatePath("/scholarships"); revalidatePath("/review");
-  redirect(String(fd.get("next") || `/scholarships/${id}`));
+  redirect(safeNext(fd.get("next"), `/scholarships/${id}`));
 }
 
 export async function recordApplication(fd: FormData) {
