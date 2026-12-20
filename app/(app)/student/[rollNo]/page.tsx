@@ -6,13 +6,14 @@ import { applications, emailDrafts, scholarships, students } from "@/lib/schema"
 import { canAccessStudent, findMatches } from "@/lib/service";
 import { INCOME_BANDS } from "@/lib/matching";
 import { audit } from "@/lib/util";
+import { normRoll } from "@/lib/student-import";
 import { draftAction, recordApplication } from "@/app/actions";
 import { Badge, Page, fmt } from "@/app/ui";
 
 export default async function StudentPage({ params, searchParams }: { params: Promise<{ rollNo: string }>; searchParams: Promise<{ error?: string }> }) {
   const user = await requireUser();
   const { rollNo: raw } = await params;
-  const rollNo = decodeURIComponent(raw);
+  const rollNo = normRoll(decodeURIComponent(raw));
   const { error } = await searchParams;
   const db = await getDb();
   const [s] = await db.select().from(students).where(eq(students.rollNo, rollNo));

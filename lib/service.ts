@@ -4,6 +4,7 @@ import {
   applications, bulkItems, bulkRuns, eligibilityRules, emailDrafts, emailItems, emailLog, reminders,
   scholarships, students,
 } from "./schema";
+import { normRoll } from "./student-import";
 import { criteriaSummary, failedRules, type Rule, type StudentProfile, validRoll } from "./matching";
 import { rankMatches } from "./llm";
 import { composeMatchEmail, composeStatusEmail, sendEmail, type EmailItem } from "./email";
@@ -33,7 +34,7 @@ export function canAccessStudent(user: SessionUser, s: Student) {
 
 /** Published, open, not-yet-emailed, not-yet-applied scholarships that pass the hard rules. */
 export async function findMatches(user: SessionUser, rollNo: string, opts: { includeSent?: boolean } = {}): Promise<LookupResult> {
-  rollNo = rollNo.trim();
+  rollNo = normRoll(rollNo);
   if (!validRoll(rollNo)) return { ok: false, error: "Invalid roll number format." };
   const db = await getDb();
   const [student] = await db.select().from(students).where(eq(students.rollNo, rollNo));
@@ -228,7 +229,7 @@ export async function setApplicationStatus(user: SessionUser, appId: number, sta
 // ---- Bulk runs (resumable steps so each call finishes within serverless limits) ----
 export async function startBulk(user: SessionUser, rolls: string[]) {
   const db = await getDb();
-  const uniq = [...new Set(rolls.map((r) => r.trim()).filter(Boolean))].slice(0, 2000);
+  const uniq = [...new Set(rolls.map((r) => normRoll(r)).filter(Boolean))].slice(0, 2000);
   const [run] = await db.insert(bulkRuns).values({ createdBy: user.id }).returning();
   if (uniq.length) await db.insert(bulkItems).values(uniq.map((rollNo) => ({ runId: run.id, rollNo })));
   await audit(user.id, "bulk.start", String(run.id), { count: uniq.length });
@@ -243,7 +244,7 @@ export async function stepBulk(user: SessionUser, runId: number, batch = 5) {
   if (!run || (run.createdBy !== user.id && user.role !== "admin")) throw new Error("Forbidden");
   // KAN-12: a claim older than the timeout means that request died; put its items back in the queue.
   await db.update(bulkItems).set({ status: "pending", claimedAt: null })
-    .where(and(eq(bulkItems.runId, runId), eq(bulkItems.status, "processing"), lt(bulkItems.claimedAt, new Date(Date.now() - CLAIM_TIMEOUT_MS))));
+    .where(and(eq(bulkItems.runId, runId), eq(bulkItems.status, "processing"), or(isNull(bulkItems.claimedAt), lt(bulkItems.claimedAt, new Date(Date.now() - CLAIM_TIMEOUT_MS)))));
   const candidates = await db.select({ id: bulkItems.id }).from(bulkItems)
     .where(and(eq(bulkItems.runId, runId), eq(bulkItems.status, "pending"))).orderBy(asc(bulkItems.id)).limit(batch);
   // Atomic claim: a concurrent call only gets the rows whose status it flipped itself.

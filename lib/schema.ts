@@ -28,6 +28,7 @@ export const students = pgTable("students", {
   minority: boolean("minority").notNull().default(false),
   emailConsent: boolean("email_consent").notNull().default(false),
   consentAt: timestamp("consent_at"),
+  consentSource: text("consent_source"),
   optedOut: boolean("opted_out").notNull().default(false),
   syncedAt: timestamp("synced_at").notNull().defaultNow(),
 });

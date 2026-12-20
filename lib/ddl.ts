@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS students (
   disability boolean NOT NULL DEFAULT false, minority boolean NOT NULL DEFAULT false,
   email_consent boolean NOT NULL DEFAULT false, consent_at timestamp, opted_out boolean NOT NULL DEFAULT false,
   synced_at timestamp NOT NULL DEFAULT now());
+ALTER TABLE students ADD COLUMN IF NOT EXISTS consent_source text;
 CREATE TABLE IF NOT EXISTS scholarships (
   id serial PRIMARY KEY, track text NOT NULL, name text NOT NULL, provider text NOT NULL DEFAULT '',
   amount text NOT NULL DEFAULT '', seats integer, deadline date, apply_mode text NOT NULL DEFAULT 'college',

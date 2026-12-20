@@ -6,7 +6,8 @@ import { eq } from "drizzle-orm";
 import { getDb } from "./db";
 import { auditLog, users } from "./schema";
 import { authSecret } from "./secret";
-import { clearFailures, isLocked, recordFailure } from "./throttle";
+import { accountDelayMs, clearFailures, isLocked, recordFailure } from "./throttle";
+import { trustedClientIp } from "./client-ip";
 
 const DUMMY_HASH = hashPassword("not-a-real-password");
 export type Role = "admin" | "management" | "staff";
@@ -18,9 +19,8 @@ const COOKIE = "session";
 
 export { hashPassword, verifyPassword };
 
-async function clientIp(): Promise<string> {
-  const h = await headers();
-  return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "unknown").trim() || "unknown";
+async function clientIp(): Promise<string | null> {
+  return trustedClientIp(await headers());
 }
 
 export async function login(email: string, password: string): Promise<LoginResult> {
@@ -28,13 +28,15 @@ export async function login(email: string, password: string): Promise<LoginResul
   const em = email.trim().toLowerCase();
   const ip = await clientIp();
   if (await isLocked(ip, em)) return "locked";
+  const delay = await accountDelayMs(em);
+  if (delay > 0) await new Promise((r) => setTimeout(r, delay)); // backoff under distributed guessing
   const [u] = await db.select().from(users).where(eq(users.email, em));
   // Always run a hash so response time does not reveal whether the email exists.
   const ok = verifyPassword(password, u?.passwordHash ?? DUMMY_HASH) && !!u && u.active;
   if (!ok || !u) {
     await recordFailure(ip, em);
     // Only real accounts reach the audit log, so attacker-chosen text cannot flood it.
-    if (u) await db.insert(auditLog).values({ userId: u.id, action: "login.fail", subject: em, metadata: { ip } });
+    if (u) await db.insert(auditLog).values({ userId: u.id, action: "login.fail", subject: em, metadata: { ip: ip ?? "unknown" } });
     return "invalid";
   }
   await clearFailures(ip, em);

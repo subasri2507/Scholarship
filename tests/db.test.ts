@@ -80,8 +80,9 @@ test("KAN-13: lockout is per (ip,email) and per ip, and clears on success", asyn
   assert.equal(await th.isLocked("2.2.2.2", "admin@college.test"), false, "another IP can still sign in as admin");
   await th.clearFailures("1.1.1.1", "admin@college.test");
   assert.equal(await th.isLocked("1.1.1.1", "admin@college.test"), false);
-  for (let i = 0; i < 20; i++) await th.recordFailure("3.3.3.3", `x${i}@y.test`);
+  for (let i = 0; i < th.LIMITS.perIp; i++) await th.recordFailure("3.3.3.3", `x${i}@y.test`);
   assert.equal(await th.isLocked("3.3.3.3", "new@y.test"), true, "one IP spraying many emails is blocked");
+  assert.equal(await th.isLocked(null, "new@y.test"), false, "no trusted IP: IP rules are skipped, not shared in one bucket");
 });
 
 test("KAN-12: stale 'processing' claims are re-queued, fresh claims are left alone", async () => {
@@ -105,6 +106,59 @@ test("KAN-15: only same-site relative redirect targets are accepted", () => {
   for (const bad of ["https://evil.test", "//evil.test", "/\\evil.test", "javascript:alert(1)", "", null, "queue", "/a b"]) {
     assert.equal(safeNext(bad as string, "/x"), "/x", String(bad));
   }
+});
+
+test("KAN-20: distributed guessing against one account is slowed down, not locked", async () => {
+  for (let i = 0; i < th.LIMITS.accountFreeFailures; i++) await th.recordFailure(`9.9.9.${i}`, "victim@college.test");
+  assert.ok((await th.accountDelayMs("victim@college.test")) > 0);
+  assert.equal(await th.accountDelayMs("someone-else@college.test"), 0);
+  for (let i = 0; i < 9; i++) assert.equal(await th.isLocked(`9.9.9.${i}`, "victim@college.test"), false, "slowed, but each IP is not locked out");
+});
+
+test("KAN-23: a processing item with NULL claimed_at is re-queued", async () => {
+  const db = await getDb();
+  const [run] = await db.insert(S.bulkRuns).values({ createdBy: 1 }).returning();
+  await db.insert(S.bulkItems).values({ runId: run.id, rollNo: "T-CSE-1", status: "processing", claimedAt: null });
+  const r = await svc.stepBulk(admin, run.id);
+  assert.notEqual(r.items[0].status, "processing");
+  assert.equal(r.done, true);
+});
+
+test("KAN-18/19/21: import merges instead of wiping, protects consent, and batches", async () => {
+  const db = await getDb();
+  const { mapRows, parseCsv } = await import("../lib/student-import");
+  const { planImport, writePlan } = await import("../lib/student-import-apply");
+  await db.insert(S.students).values([
+    { ...base, rollNo: "IMP-1", name: "Old One", email: "o1@x.test", branch: "CSE", category: "BC", gender: "Female", state: "Kerala", disability: true, minority: true, emailConsent: true, consentAt: new Date("2025-01-01"), consentSource: "form" },
+    { ...base, rollNo: "IMP-2", name: "Old Two", email: "o2@x.test", branch: "CSE", emailConsent: false, optedOut: true },
+  ]);
+  // File with only required columns: must not wipe marks/category/gender/flags (KAN-18)
+  let p = mapRows(parseCsv("roll no,name,email,course,branch,year\nimp-1,New One,n1@x.test,B.E,ECE,4\nimp-2,New Two,n2@x.test,B.E,ECE,4\n"));
+  await writePlan(await planImport(p.rows, { allConsent: false, source: "a.csv" }));
+  let [s1] = await db.select().from(S.students).where(sql`roll_no = 'IMP-1'`);
+  assert.deepEqual([s1.name, s1.branch, s1.year, s1.marks, s1.category, s1.gender, s1.state, s1.disability, s1.minority], ["New One", "ECE", 4, 90, "BC", "Female", "Kerala", true, true]);
+  // Bulk consent box must not flip existing no-consent students; explicit "no" wins; consentAt is preserved (KAN-19)
+  p = mapRows(parseCsv("roll no,name,email,course,branch,year,consent\nIMP-1,New One,n1@x.test,B.E,ECE,4,no\nIMP-2,New Two,n2@x.test,B.E,ECE,4,\nIMP-3,Fresh,f@x.test,B.E,ECE,1,\nIMP-4,Declined,d@x.test,B.E,ECE,1,no\n"));
+  const plan = await planImport(p.rows, { allConsent: true, source: "b.csv" });
+  await writePlan(plan);
+  const all = Object.fromEntries((await db.select().from(S.students)).map((s) => [s.rollNo, s]));
+  assert.equal(all["IMP-1"].emailConsent, false, "explicit no applied");
+  assert.equal(all["IMP-1"].consentAt?.toISOString().slice(0, 10), "2025-01-01", "consent timestamp kept");
+  assert.equal(all["IMP-2"].emailConsent, false, "existing no-consent not flipped by bulk box");
+  assert.equal(all["IMP-2"].optedOut, true, "opt-out preserved");
+  assert.equal(all["IMP-3"].emailConsent, true, "new student with no value gets bulk consent");
+  assert.match(all["IMP-3"].consentSource ?? "", /bulk assertion/);
+  assert.equal(all["IMP-4"].emailConsent, false, "new student with explicit no stays no");
+  assert.ok(plan.consentChanges.some((c) => c.rollNo === "IMP-1" && c.to === false));
+  // Large file: multi-row batches in one transaction (KAN-21)
+  const lines = ["roll no,name,email,course,branch,year"];
+  for (let i = 0; i < 1200; i++) lines.push(`BIG-${i},Student ${i},s${i}@x.test,B.E,CSE,2`);
+  const big = mapRows(parseCsv(lines.join("\n")));
+  const bp = await planImport(big.rows, { allConsent: false, source: "big.csv" });
+  assert.equal(bp.inserted, 1200);
+  await writePlan(bp);
+  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(S.students).where(sql`roll_no like 'BIG-%'`);
+  assert.equal(n, 1200);
 });
 
 test("done", () => { setTimeout(() => process.exit(process.exitCode ?? 0), 100).unref?.(); });

@@ -7,6 +7,7 @@ import { applications, auditLog, eligibilityRules, emailDrafts, scholarships, st
 import { login, logout, requireUser } from "@/lib/auth";
 import { approveAndSend, canAccessStudent, createDraft, setApplicationStatus, startBulk } from "@/lib/service";
 import { validRoll } from "@/lib/matching";
+import { normRoll } from "@/lib/student-import";
 import { audit, esc, optOutToken, setSetting } from "@/lib/util";
 import { runCrawl } from "@/lib/crawl";
 import { safeHttpUrl, safeNext } from "@/lib/url";
@@ -29,7 +30,7 @@ async function rateLimit(userId: number) {
 
 export async function lookupAction(fd: FormData) {
   const user = await requireUser();
-  const roll = String(fd.get("rollNo") ?? "").trim();
+  const roll = normRoll(String(fd.get("rollNo") ?? ""));
   if (!validRoll(roll)) redirect("/lookup?error=format");
   await rateLimit(user.id);
   await audit(user.id, "lookup", roll);
@@ -46,7 +47,7 @@ export async function bulkAction(fd: FormData) {
   const file = fd.get("csv") as File | null;
   if (!file || file.size === 0) redirect("/lookup?error=csv");
   const text = await file!.text();
-  const rolls = text.split(/\r?\n/).map((l) => l.split(",")[0].replace(/^"|"$/g, "").trim())
+  const rolls = text.split(/\r?\n/).map((l) => normRoll(l.split(",")[0].replace(/^"|"$/g, "")))
     .filter((r) => r && r.toLowerCase() !== "roll_no" && r.toLowerCase() !== "rollno" && validRoll(r));
   if (!rolls.length) redirect("/lookup?error=csv");
   const id = await startBulk(user, rolls);
