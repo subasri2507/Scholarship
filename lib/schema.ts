@@ -51,6 +51,7 @@ export const scholarships = pgTable("scholarships", {
   createdBy: integer("created_by"),
   verifiedBy: integer("verified_by"),
   verifiedAt: timestamp("verified_at"),
+  reviewNote: text("review_note"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

@@ -55,4 +55,5 @@ ALTER TABLE bulk_items ADD COLUMN IF NOT EXISTS claimed_at timestamp;
 CREATE TABLE IF NOT EXISTS login_attempts (
   id serial PRIMARY KEY, ip text NOT NULL, email text NOT NULL, at timestamp NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS login_attempts_ip_at ON login_attempts (ip, at);
+ALTER TABLE scholarships ADD COLUMN IF NOT EXISTS review_note text;
 `;

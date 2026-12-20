@@ -185,6 +185,7 @@ export async function saveSettings(fd: FormData) {
   await setSetting("autoSend", fd.get("autoSend") === "on");
   await setSetting("searchQueries", list(fd.get("queries")));
   await setSetting("trustedDomains", list(fd.get("domains")));
+  await setSetting("blockedDomains", list(fd.get("blocked")));
   await audit(user.id, "settings.save");
   revalidatePath("/settings");
 }

@@ -13,6 +13,10 @@ npm test          # unit and database tests
 Seed logins (set `SEED_PASSWORD`, otherwise a random password is saved to `.data/seed-credentials.txt`): `admin@college.test`, `management@college.test`, `staff@college.test`.
 Demo roll numbers: `21CS001`, `21CS002`, `21EC001`, `21ME001` (no consent).
 
+LLM: set `GROQ_API_KEY` (free tier) or `ANTHROPIC_API_KEY`; Groq is used if both are set (override with `LLM_PROVIDER`). Search: `TAVILY_API_KEY`, with `BRAVE_API_KEY` as backup.
+Alerts for failed cron steps, crawler errors, failed sends and unusual bulk lookups go to `ALERT_EMAIL` (needs Resend) and/or `ALERT_WEBHOOK_URL`, and the cron route returns HTTP 500 so Vercel shows the failure.
+Data residency and the open encryption decision: `docs/data-protection.md`. Extraction accuracy check: `npm run eval:extraction`.
+
 With no API keys the app still works: ranking is rules-only, emails are logged to the console (not sent), the crawler is skipped.
 
 ## Deploy on Vercel

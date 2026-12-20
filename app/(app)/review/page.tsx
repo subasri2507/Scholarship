@@ -17,6 +17,7 @@ export default async function Review() {
         <div key={s.id} className="card flex flex-wrap items-center justify-between gap-2">
           <div><Link className="font-medium text-indigo-700" href={`/scholarships/${s.id}`}>{s.name}</Link>
             <div className="text-xs text-slate-500">{s.provider} · {s.amount} · last date {fmt(s.deadline)}</div>
+            {s.reviewNote && <div className="text-xs text-amber-700">⚠ {s.reviewNote}</div>}
             {s.sourceUrl && <a className="text-xs text-indigo-700 underline" href={s.sourceUrl} target="_blank">{s.sourceUrl}</a>}</div>
           <div className="flex gap-2">
             <Link className="btn-ghost" href={`/scholarships/${s.id}`}>Open and edit</Link>

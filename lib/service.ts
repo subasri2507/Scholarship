@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { getDb } from "./db";
 import {
-  applications, bulkItems, bulkRuns, eligibilityRules, emailDrafts, emailItems, emailLog, reminders,
+  applications, auditLog, bulkItems, bulkRuns, eligibilityRules, emailDrafts, emailItems, emailLog, reminders,
   scholarships, students,
 } from "./schema";
 import { normRoll } from "./student-import";
@@ -9,6 +9,7 @@ import { criteriaSummary, failedRules, type Rule, type StudentProfile, validRoll
 import { rankMatches } from "./llm";
 import { composeMatchEmail, composeStatusEmail, sendEmail, type EmailItem } from "./email";
 import { audit, getSetting, optOutUrl, today } from "./util";
+import { sendAlert } from "./alert";
 import type { SessionUser } from "./auth";
 
 type Student = typeof students.$inferSelect;
@@ -222,14 +223,30 @@ export async function setApplicationStatus(user: SessionUser, appId: number, sta
     rollNo: a.rollNo, kind: "status", scholarshipIds: [sch.id], subject: mail.subject,
     bodyText: mail.text, bodyHtml: mail.html, createdBy: user.id,
   }).returning();
-  // Status updates are transactional notifications; send immediately.
-  await approveAndSend(user, d.id);
+  // KAN-25: same review queue and autoSend gate as every other email.
+  if (await getSetting("autoSend", false)) await approveAndSend(user, d.id);
 }
 
 // ---- Bulk runs (resumable steps so each call finishes within serverless limits) ----
+/** KAN-31: per-user daily caps on bulk runs and rolls; hitting a cap or a very large run alerts the admins. */
+export const BULK_LIMITS = {
+  runsPerDay: Number(process.env.BULK_MAX_RUNS_PER_DAY ?? 10),
+  rollsPerDay: Number(process.env.BULK_MAX_ROLLS_PER_DAY ?? 5000),
+  alertRolls: Number(process.env.BULK_ALERT_ROLLS ?? 1000),
+};
+
 export async function startBulk(user: SessionUser, rolls: string[]) {
   const db = await getDb();
   const uniq = [...new Set(rolls.map((r) => normRoll(r)).filter(Boolean))].slice(0, 2000);
+  const [used] = await db.select({
+    runs: sql<number>`count(*)::int`, rolls: sql<number>`coalesce(sum((metadata->>'count')::int), 0)::int`,
+  }).from(auditLog).where(and(eq(auditLog.userId, user.id), eq(auditLog.action, "bulk.start"), gte(auditLog.timestamp, new Date(Date.now() - 86_400_000))));
+  if (used.runs >= BULK_LIMITS.runsPerDay || used.rolls + uniq.length > BULK_LIMITS.rollsPerDay) {
+    await audit(user.id, "bulk.blocked", undefined, { runsToday: used.runs, rollsToday: used.rolls, requested: uniq.length });
+    await sendAlert("Bulk lookup limit reached", `User ${user.id} (${user.role}) tried a bulk run of ${uniq.length} roll numbers; ${used.runs} runs / ${used.rolls} rolls in the last 24 hours.`);
+    throw new Error("Daily bulk lookup limit reached for your account. Ask an admin if you need more.");
+  }
+  if (uniq.length >= BULK_LIMITS.alertRolls) await sendAlert("Large bulk lookup", `User ${user.id} (${user.role}) started a bulk run of ${uniq.length} roll numbers.`);
   const [run] = await db.insert(bulkRuns).values({ createdBy: user.id }).returning();
   if (uniq.length) await db.insert(bulkItems).values(uniq.map((rollNo) => ({ runId: run.id, rollNo })));
   await audit(user.id, "bulk.start", String(run.id), { count: uniq.length });

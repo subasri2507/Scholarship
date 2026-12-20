@@ -161,4 +161,25 @@ test("KAN-18/19/21: import merges instead of wiping, protects consent, and batch
   assert.equal(n, 1200);
 });
 
+test("KAN-25: status email goes to the review queue, not straight out, when auto-send is off", async () => {
+  const db = await getDb();
+  const [sch] = await db.select().from(S.scholarships).limit(1);
+  const [a] = await db.select().from(S.applications).where(sql`roll_no = 'T-CSE-1'`);
+  assert.ok(sch && a);
+  await svc.setApplicationStatus(admin, a.id, "approved", "Congratulations");
+  const drafts = await db.select().from(S.emailDrafts).where(sql`roll_no = 'T-CSE-1' and kind = 'status'`);
+  assert.equal(drafts.length, 1);
+  assert.equal(drafts[0].status, "pending");
+});
+
+test("KAN-31: bulk runs are capped per user per day", async () => {
+  const u = { id: 77, role: "staff", department: null, email: "s", name: "S" } as U;
+  for (let i = 0; i < svc.BULK_LIMITS.runsPerDay; i++) await svc.startBulk(u, ["T-CSE-1"]);
+  await assert.rejects(svc.startBulk(u, ["T-CSE-1"]), /limit/);
+  const big = { id: 78, role: "staff", department: null, email: "s2", name: "S2" } as U;
+  const rolls = (n: number, o: number) => Array.from({ length: n }, (_, i) => `R${i + o}`);
+  await svc.startBulk(big, rolls(2000, 1000)); await svc.startBulk(big, rolls(2000, 4000));
+  await assert.rejects(svc.startBulk(big, rolls(2000, 7000)), /limit/);
+});
+
 test("done", () => { setTimeout(() => process.exit(process.exitCode ?? 0), 100).unref?.(); });

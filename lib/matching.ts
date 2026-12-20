@@ -40,16 +40,15 @@ export function failedRules(s: StudentProfile, r: Rule): string[] {
 }
 export const isEligible = (s: StudentProfile, r: Rule) => failedRules(s, r).length === 0;
 
-/** Short non-sensitive description of which criteria a match was checked on. */
-export function criteriaSummary(r: Rule): string {
-  const parts: string[] = [];
-  if (r.minMarks != null) parts.push(`marks of ${r.minMarks}% or more`);
-  if (r.maxIncome != null) parts.push("family income within the limit");
-  if (r.courses.length) parts.push(`course (${r.courses.join(", ")})`);
-  if (r.years.length) parts.push(`year ${r.years.join("/")}`);
-  if (r.states.length) parts.push(`state (${r.states.join(", ")})`);
-  if (r.categories.length) parts.push("category criteria");
-  return parts.length ? `You meet the listed criteria: ${parts.join("; ")}.` : "Open to all students.";
+/** KAN-26: email bodies never state income, category, marks, disability, minority or gender. */
+export const GENERIC_REASON = "Matches the scholarship's published eligibility criteria.";
+export function criteriaSummary(_r?: Rule): string { return GENERIC_REASON; }
+
+const SENSITIVE = /\b(income|lakh|lpa|salary|earning|categor(?:y|ies)|caste|community|sc\/st|scheduled|obc|bc|mbc|ews|marks?|percent(?:age)?|cgpa|gpa|grade|disab\w*|handicap\w*|pwd|minorit\w*|muslim|christian|sikh|jain|buddhist|gender|female|male|woman|women|girl|boy|religio\w*|poor|low-income|economically|backward)\b|\d+\s?%/i;
+/** Replaces any model-written reason that mentions sensitive attributes with the generic one. */
+export function sanitizeReason(r: string | undefined | null): string {
+  const t = (r ?? "").trim();
+  return !t || SENSITIVE.test(t) ? GENERIC_REASON : t;
 }
 
 export const ROLL_RE = /^[A-Za-z0-9][A-Za-z0-9\-_/]{3,19}$/;
