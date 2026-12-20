@@ -8,7 +8,7 @@ college (Track A) and external (Track B) scholarships with hard SQL/JS rules, dr
 npm install
 npm run seed      # embedded Postgres (PGlite) in .data/, demo users + students + scholarships
 npm run dev       # http://localhost:3000
-npm test          # matching rule tests
+npm test          # unit and database tests
 ```
 Seed logins (set `SEED_PASSWORD`, otherwise a random password is saved to `.data/seed-credentials.txt`): `admin@college.test`, `management@college.test`, `staff@college.test`.
 Demo roll numbers: `21CS001`, `21CS002`, `21EC001`, `21ME001` (no consent).
@@ -26,3 +26,8 @@ Do not run the demo seed against production (it refuses unless `--force` and `SE
   `lib/llm.ts` Claude ranking and extraction (Zod-validated), `lib/crawl.ts` Track B crawler, `lib/student-source.ts` student sync.
 - Roles: staff (lookup, queue, Track B review), management (Track A, applications), admin (everything, dashboard, audit, settings).
 - Bulk runs are resumable steps driven by `/api/bulk/[id]`, so each call stays within serverless time limits.
+
+## Loading real students
+Sign in as admin, open **Import students**, and upload a CSV, or a Word `.docx` whose first table is the student list (header row first).
+Common headings are recognised (Roll No, Student Name, Email ID, Programme, Department, Year of Study, Percentage, Community, Sex, Family Income, Consent ...).
+Students without a consent value are imported as **no consent** and are never emailed until consent is recorded.

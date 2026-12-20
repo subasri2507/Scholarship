@@ -9,7 +9,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const links: [string, string, boolean][] = [
     ["/lookup", "Lookup", true], ["/queue", "Email queue", true], ["/scholarships", "Scholarships", true],
     ["/review", "Review (Track B)", true], ["/applications", "Applications", u.role !== "staff"],
-    ["/dashboard", "Dashboard", u.role === "admin"], ["/audit", "Audit log", u.role === "admin"],
+    ["/students/import", "Import students", u.role === "admin"], ["/dashboard", "Dashboard", u.role === "admin"], ["/audit", "Audit log", u.role === "admin"],
     ["/settings", "Settings", u.role === "admin"],
   ];
   return (
