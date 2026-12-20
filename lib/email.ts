@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import nodemailer from "nodemailer";
 import { esc, optOutUrl } from "./util";
 import { safeHttpUrl } from "./url";
 
@@ -61,16 +62,38 @@ export function composeStatusEmail(student: { name: string; rollNo: string }, sc
   return { subject: `Application update: ${scholarship} is ${label}`, text, html };
 }
 
-/** Sends via Resend when configured; otherwise records a dev message (nothing leaves the machine). */
+export type EmailProvider = "smtp" | "resend" | null;
+/** SMTP (for example Gmail with an app password) wins if configured, then Resend, else nothing is sent. */
+export function emailProvider(): EmailProvider {
+  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) return "smtp";
+  if (process.env.RESEND_API_KEY) return "resend";
+  return null;
+}
+
+/** Sends via SMTP or Resend when configured; otherwise records a dev message (nothing leaves the machine). */
 export async function sendEmail(to: string, subject: string, text: string, html: string, idempotencyKey: string, unsubscribeUrl?: string) {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) {
+  const p = emailProvider();
+  if (!p) {
     console.log(`[dev-email] to=${to} subject="${subject}"`);
     return { id: `dev-${idempotencyKey}` };
   }
-  const resend = new Resend(key);
+  if (p === "smtp") {
+    const port = Number(process.env.SMTP_PORT ?? 465);
+    const transport = nodemailer.createTransport({
+      host: process.env.SMTP_HOST, port, secure: port === 465,
+      auth: { user: process.env.SMTP_USER, pass: (process.env.SMTP_PASS ?? "").replace(/\s+/g, "") },
+    });
+    const info = await transport.sendMail({
+      from: process.env.EMAIL_FROM ?? process.env.SMTP_USER, to, subject, text, html,
+      replyTo: process.env.EMAIL_REPLY_TO || undefined,
+      headers: unsubscribeUrl ? { "List-Unsubscribe": `<${unsubscribeUrl}>` } : undefined,
+    });
+    return { id: info.messageId ?? idempotencyKey };
+  }
+  const resend = new Resend(process.env.RESEND_API_KEY);
   const { data, error } = await resend.emails.send(
     { from: process.env.EMAIL_FROM ?? "onboarding@resend.dev", to, subject, text, html,
+      replyTo: process.env.EMAIL_REPLY_TO || undefined,
       headers: unsubscribeUrl ? { "List-Unsubscribe": `<${unsubscribeUrl}>` } : undefined },
     { idempotencyKey },
   );

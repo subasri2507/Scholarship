@@ -3,6 +3,7 @@ import { saveSettings } from "@/app/actions";
 import { getSetting, DEFAULT_QUERIES } from "@/lib/util";
 import { Page } from "@/app/ui";
 import { provider } from "@/lib/llm";
+import { emailProvider } from "@/lib/email";
 
 export default async function Settings() {
   await requireUser(["admin"]);
@@ -20,7 +21,7 @@ export default async function Settings() {
         <button className="btn">Save</button>
       </form>
       <div className="card text-sm text-slate-600">
-        <b>Integrations</b>: LLM {provider() ? `configured (${provider()})` : "not set (rules-only ranking)"} · Search {process.env.TAVILY_API_KEY || process.env.BRAVE_API_KEY ? "configured" : "not set (crawl skipped)"} · Email {process.env.RESEND_API_KEY ? "configured" : "not set (dev mode: emails are logged, not sent)"}
+        <b>Integrations</b>: LLM {provider() ? `configured (${provider()})` : "not set (rules-only ranking)"} · Search {process.env.TAVILY_API_KEY || process.env.BRAVE_API_KEY ? "configured" : "not set (crawl skipped)"} · Email {emailProvider() ? `configured (${emailProvider()})` : "not set (dev mode: emails are logged, not sent)"}
       </div>
     </Page>
   );
